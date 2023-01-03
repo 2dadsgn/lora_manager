@@ -10,60 +10,64 @@ import 'package:sqflite/sqflite.dart';
 
 
 bool DEBUG =true;
+bool DEBUG_pull =false;
 
-//classe per a lista oggetti passata alla dashboard
 
-class payload {
+
+//shema della lista dati che verrà passatta alla Dashboard builder
+/*
+  INDICE 0 CONTIENE LA LISTA DEI DATI RIGUARDO LA TEMPERATURA
+  INDICE 1 CONTIENE LA LISTA DEI DATI RIGUARDO LA UMDIITA
+  INDICE 2 CONTIENE LA LISTA DEI DATI RIGUARDO LA LUMINSOTIA
+
+  OGNI ELEMENTO DELLA LISTA DI TIPO PAYLOAD CONTERRà UNA STRINGA AD INDICARE IL TIPO DI DATO E LA LISTA DI OGGETTI DI TIPO 'DATO'
+*/
+
+
+
+//oggetto dato per l'inserimento dei singoli dati
+class dato {
+
   late String timestamp;
-  num temp=999;
-  num hum=999;
-  num luce=999;
+
+  num val=999;
+
   late int time;
 
+
+  void setVal(var input) {
+    this.val = input;
+  }  
+}
+
+//oggetto payload che conterrà la lista di oggetti(dati)
+class payload {
+  late String tipo;
+  late List<dato> lista;
+
   //valori bool per presenza dati
-  static bool _isTemp = false;
-  static bool _isHum = false;
-  static bool _isluce = false;
+  bool _isAvailable=false;
 
   //count dei dati ottenuti dal PULL
-  static num num_ottenuti_T=0;
-  static num num_ottenuti_L=0;
-  static num num_ottenuti_H=0;
+  num num_ottenuti=0;
 
-  static void azzeraContoprelievo(){
-    num_ottenuti_T=0;
-    num_ottenuti_L=0;
-    num_ottenuti_H=0;
+  void azzeraContoprelievo(){
+    num_ottenuti=0;
   }
 
 
-  static void setBools(String stringa) {
-    if (stringa == 'temp') {
-      _isTemp = true;
-    } else if (stringa == 'luce') {
-      _isluce = true;
-    } else {
-      _isHum = true;
-    }
+  void setBool(bool val) {
+    _isAvailable=val;
   }
 
-  static List<bool> getBools() {
-    return [_isTemp, _isluce, _isHum];
+  bool getBool() {
+    return _isAvailable;
   }
 
-  void setTemp(var input) {
-    this.temp = input;
+  payload(var input){
+    this.tipo = input;
+    lista = [];
   }
-
-  void setHum(var input) {
-    this.temp = input;
-  }
-
-  void setLight(var input) {
-    this.luce = input;
-  }
-
-  
 }
 
 
@@ -88,20 +92,22 @@ class pull_Indexes {
 
   //funzione per richiamare i dati e convertirli in lsita
   Future<List<payload>> getData() async {
-    //lista dove inserire chiave:valore (@timestamp:temperatura)
-    List<payload> dati = [];
+
+    List<payload> Mappa=[];    
 
     DateTime now = new DateTime.now(); 
     String formattedDate = DateFormat.H().format(now);
 
-    dati.clear();
+    //reset di sicurezza della lista per evitare sovrascritture
+    Mappa.clear();
+
+    Mappa = [payload('temperatura'),payload('umidità'),payload('luminosità')];
 
     print('Algoritmo di retrieve DATA');
 
     //TODO implementare controllo su data nel passato, in tal caso effettua iterazione completa delle 24 ore
-    for (var i=0; i < (int.parse(formattedDate)+1) ; i++) {
-      //richiama la funzione tante volte quante le ore trascorse della giornata
-      print(int.parse(formattedDate));
+    for (var i=0; i < 25 ; i++) {
+      
       //inizializza variabili di appoggio per media dati
       num temp_T=0;
       num temp_L=0;
@@ -110,72 +116,98 @@ class pull_Indexes {
       //Ricorda data è la data passata dalla homepage
       var rawData = await _pullData(data+'T'+i.toString());
 
-      //TODO
-      //controllo se nell'ora ci sono dati altrimenti salta
-      
-      rawData[i]['_source']['temperatura'];
 
-      //aggiunge un oggetto payload vuoto
-      dati.add(payload());     
+      //rawData[i]['_source']['temperatura'];  
 
       for (var element in rawData) {
 
-        print('');
-        print(' valore di element in RAW list: ${element['_source']['temperatura']}');
-        print('');
-
         //media dei valori 
         //vengono esclusi i valori nulli segnalati con 999
-        if(element['_source']['temperatura']!=999){
+        if(element['_source']['temperatura']!=999 && element['_source']['temperatura']!=null  ){
           temp_T += element['_source']['temperatura'];
-          payload.num_ottenuti_T++;
+          Mappa[0].num_ottenuti++;
+          Mappa[0].setBool(true);
         };
 
-        if(element['_source']['luminosità']!=999){
+        if(element['_source']['luminosità']!=999 && element['_source']['luminosità']!=null ){
           temp_L += element['_source']['luminosità'];
-          payload.num_ottenuti_L++;
+          Mappa[2].num_ottenuti++;
+          Mappa[2].setBool(true);
         };
 
-        if(element['_source']['umidità']!=999){
+        if(element['_source']['umidità']!=999 && element['_source']['umidità']!=null ){
           temp_H += element['_source']['umidità'];
-          payload.num_ottenuti_H++;
-        };     
-
-        //imposta i valori a true se valori esistono, per segnalare al costruttore  dashboardBuilder() di realizzare i grafici
-        if(element['_source']['temperatura'] !=999){
-          payload.setBools('temp');
-        }
-        if(element['_source']['luminosità'] !=999){
-          payload.setBools('hum');
-        }
-        if(element['_source']['umidità'] !=999){
-          payload.setBools('luce');
-        }      
+          Mappa[1].num_ottenuti++;
+          Mappa[1].setBool(true);
+        };   
                         
       }
-      print("valore num_ottenuti_T ${payload.num_ottenuti_T}");
+
       //effettua media del dato per la ora 'i'
-      temp_T/= payload.num_ottenuti_T;
-      temp_L/= payload.num_ottenuti_L;
-      temp_H/= payload.num_ottenuti_H; 
+      temp_T/= Mappa[0].num_ottenuti;
+      temp_H/= Mappa[1].num_ottenuti;
+      temp_L/= Mappa[2].num_ottenuti; 
 
-      payload.azzeraContoprelievo();   
+      Mappa[0].azzeraContoprelievo(); 
+      Mappa[1].azzeraContoprelievo();  
+      Mappa[2].azzeraContoprelievo();  
 
-      //aggiunge valori all'oggetto payload
-      dati[i].setTemp(temp_T);
-      dati[i].setLight(temp_L);
-      dati[i].setHum(temp_H);  
-      //aggiunge l'ora
-      dati[i].time=i;
+      //aggiunta valori all'oggetto payload
 
-      if(DEBUG) print('valori media $temp_T ad ora $i');
-      if(DEBUG) print('valori aggiunti ${dati[i].temp} ad ora ${dati[i].time}');
+      //temperatura
+      //catch sulla possibilità di assenza dati      
+      if(temp_T.isNaN){
+        Mappa[0].lista.add(dato());      
+        Mappa[0].lista[i].setVal(0);
+        Mappa[0].lista[i].time=i;
+      }
+      else{
+        Mappa[0].lista.add(dato());      
+        Mappa[0].lista[i].setVal(temp_T);
+        Mappa[0].lista[i].time=i;
+      }
+      
+      //umidità
+      //catch sulla possibilità di assenza dati   
+      if(temp_H.isNaN){
+        Mappa[1].lista.add(dato());      
+        Mappa[1].lista[i].setVal(0);
+        Mappa[1].lista[i].time=i;
+      }
+      else{
+        Mappa[1].lista.add(dato());      
+        Mappa[1].lista[i].setVal(temp_H);
+        Mappa[1].lista[i].time=i;
+      }
+
+      //luminosità
+      //catch sulla possibilità di assenza dati   
+      if(temp_L.isNaN){
+        Mappa[2].lista.add(dato());      
+        Mappa[2].lista[i].setVal(0);
+        Mappa[2].lista[i].time=i;
+      }
+      else{
+        Mappa[2].lista.add(dato());      
+        Mappa[2].lista[i].setVal(temp_L);
+        Mappa[2].lista[i].time=i;
+      }
+      
+      //debug sul valore temperatura aggiunto
+      if(DEBUG && Mappa[0].getBool()) print('valori media temperatura $temp_T ad ora $i');
+      if(DEBUG && Mappa[0].getBool()) print('valore temperatura aggiunto ${Mappa[0].lista[i].val} ad ora ${i}');
+      print('');
+      if(DEBUG && Mappa[1].getBool()) print('valori media umidità $temp_H ad ora $i');
+      if(DEBUG && Mappa[1].getBool()) print('valore umidità aggiunto ${Mappa[1].lista[i].val} ad ora ${i}');
+      print('');
+      if(DEBUG && Mappa[2].getBool()) print('valori media luminosità $temp_L ad ora $i');
+      if(DEBUG && Mappa[2].getBool()) print('valore luminosità aggiunto ${Mappa[2].lista[i].val} ad ora ${i}');
 
           
     }
     if(DEBUG) print("funzione getDati di DAtaPull finita");
 
-    return dati;
+    return Future.value(Mappa);
   }
 
   ///______________________________________________________________________________________________________________________________
@@ -247,32 +279,33 @@ class pull_Indexes {
 
       result = response.statusCode;
 
-      print('Body del pull data: '+reply);
+      
 
-      print('Stato del response al Pull data: ${response.statusCode}');
-
-      if(DEBUG){
-      print("richiesta partita");
-      print(this.ip);
-      print(timeRequested);
-      print(url);
-      print('Response status: ${response.statusCode}');
-      print('Response body: ${response}');
+      if(DEBUG_pull){
+        print('Body del pull data: '+reply);
+        print('Stato del response al Pull data: ${response.statusCode}');
+        print("richiesta partita");
+        print(this.ip);
+        print(timeRequested);
+        print(url);
+        print('Response status: ${response.statusCode}');
+        print('Response body: ${response}');       
+      }
 
       //conversione da JSON a list per il body del response
       json_resp_body= jsonDecode(reply);
       //lista di oggetti ritornati nel body
       lista_dati.clear();
-      lista_dati = json_resp_body['hits']['hits'];
+      lista_dati = json_resp_body['hits']['hits'];    
 
       return lista_dati;
-    }
     }
     catch(exception ,stacktrace){
       log('Excpetion in server connection handled');
       //l'errore su IP server non corretto non viene visualizzato perchè tempo di risposta troppo lungo
     }  
    
+   //dovrebbe ritornare una lsita vuota e segnalarlo
    return lista_dati;
 
     

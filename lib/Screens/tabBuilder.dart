@@ -130,6 +130,7 @@ import 'package:path/path.dart';
                     child:ElevatedButton(
                       child:Text('Log out',style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),  
                       onPressed: (){
+                        //TODO : rimozione dati login dal DB
                         Navigator.of(context).pushNamedAndRemoveUntil('/welcome', (Route<dynamic> route) => false);;
                       },                  
                   ),)

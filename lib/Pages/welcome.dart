@@ -18,6 +18,18 @@ class _welcomeState extends State<welcome> {
   static String ip = '';
   static String stringaErrore='';
 
+  @override
+  void initState() {
+    super.initState();
+    //TODO : implementare il check nel database per verificare presenza dati di login e ip server
+    if(false){
+      Navigator.of(context).pushNamedAndRemoveUntil('/home', (Route<dynamic> route) => false);
+    }
+    else{
+
+    }
+  }
+
 
 
   void printMesage(String input){
