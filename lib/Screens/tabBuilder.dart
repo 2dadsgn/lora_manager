@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart';
 
+import '../Services/Stasher.dart';
+
 
 
 
 //funzione per la costruzione delle TAB
-  Widget buildTab(int selectedIndex, refreshDati, getLastPull, stato_OSS, last_pull,List<Widget> grafici, context) {
+  Widget buildTab(int selectedIndex, refreshDati, getLastPull, stato_OSS, last_pull,List<Widget> grafici, context,String username) {
     if (selectedIndex == 1) {
       //COSTRUISCE LA DASHBOARD
       //richiama la funzione getData con la data corrente per refreshare i contenuti
@@ -35,6 +37,17 @@ import 'package:path/path.dart';
         child:Container(
             padding: EdgeInsets.all(30),
             child: Column(children: [
+             Row(     
+            mainAxisAlignment: MainAxisAlignment.start,      
+            crossAxisAlignment: CrossAxisAlignment.center,    
+                children: [
+                  Padding(padding: EdgeInsets.only(right: 25,left: 60,bottom: 50),child: Text(
+                    'Statistiche OpenSearch:',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+                  ),),
+                  
+                ],
+              ),
               Row(
                 children: [
                   Text(
@@ -96,13 +109,13 @@ import 'package:path/path.dart';
             mainAxisAlignment: MainAxisAlignment.start,      
             crossAxisAlignment: CrossAxisAlignment.center,    
                 children: [
-                  Padding(padding: EdgeInsets.only(right: 25),child: Text(
+                  Padding(padding: EdgeInsets.only(right: 25,left: 60),child: Text(
                     'Utente:',
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
                   ),),
                   
                   Text(
-                    'Labieno',
+                    username,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   )
                 ],
@@ -111,7 +124,7 @@ import 'package:path/path.dart';
                mainAxisAlignment: MainAxisAlignment.start,          
                 children: [
                   Padding(
-                    padding: EdgeInsets.only(right: 50),
+                    padding: EdgeInsets.only(right: 50,left: 60),
                     child:Text(
                     'IsAdmin:',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
@@ -130,8 +143,13 @@ import 'package:path/path.dart';
                     child:ElevatedButton(
                       child:Text('Log out',style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),  
                       onPressed: (){
-                        //TODO : rimozione dati login dal DB
-                        Navigator.of(context).pushNamedAndRemoveUntil('/welcome', (Route<dynamic> route) => false);;
+
+                        //rimozione dati login dal DB
+                        Stasher().deleteStash().then((value) => {
+                          value ? print('Cancellazione file riuscita') : print('Cancellazione file non riuscita')
+                        });
+
+                        Navigator.of(context).pushNamedAndRemoveUntil('/welcome', (Route<dynamic> route) => false);
                       },                  
                   ),)
                 ],

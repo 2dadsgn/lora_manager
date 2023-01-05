@@ -9,8 +9,8 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 
-bool DEBUG =true;
-bool DEBUG_pull =false;
+bool DEBUG =false;
+bool DEBUG_pull =true;
 
 
 
@@ -74,21 +74,18 @@ class payload {
 
 class pull_Indexes {
   //costruttore
-  pull_Indexes(this.data,this.num_dati_richiesti);
+  pull_Indexes(this.data,this.num_dati_richiesti,this.username, this.password, this.ip);
+
+  String ip;
+  String username;
+  String password;
 
   String data;
   int num_dati_richiesti;
 
   var lista = new Map();
 
-  //------------!------------
-  //------------!------------
-  //hardcoded ip to remove once deployed
 
-  String ip = '192.168.1.86:9200';
-
-  //------------!------------
-  //------------!-------------
 
   //funzione per richiamare i dati e convertirli in lsita
   Future<List<payload>> getData() async {
@@ -115,8 +112,7 @@ class pull_Indexes {
 
       //Ricorda data è la data passata dalla homepage
       var rawData = await _pullData(data+'T'+i.toString());
-
-
+      
       //rawData[i]['_source']['temperatura'];  
 
       for (var element in rawData) {
@@ -218,25 +214,6 @@ class pull_Indexes {
     
 
     List lista_dati=[];
-
-    /*WidgetsFlutterBinding.ensureInitialized();
-    // Open the database and store the reference.
-    final database = openDatabase(
-      // Set the path to the database. Note: Using the `join` function from the
-      // `path` package is best practice to ensure the path is correctly
-      // constructed for each platform.
-      join(await getDatabasesPath(), 'lora_db.db'),
-      onCreate: (db, version) {
-        // Run the CREATE TABLE statement on the database.
-        return db.execute(
-          'CREATE TABLE user(username INTEGER PRIMARY KEY, password TEXT, ip TEXT, isAdmin TEXT)',
-        );
-      },
-      // Set the version. This executes the onCreate function and provides a
-      // path to perform database upgrades and downgrades.
-      version: 1,
-    );*/
-
     
 
     //TODO []
@@ -261,13 +238,14 @@ class pull_Indexes {
       //URL del server con porta!
       //TODO
       //implementare pesca dalla schermata login oppure dal DB
-      String url ='https://${ip}/_search?q=@timestamp:${timeRequested}&size=${num_dati_richiesti}';
-      
+      String url ='https://${ip}:9200/_search?q=@timestamp:${timeRequested}&size=${num_dati_richiesti}';     
+
+      print(url);
 
       HttpClientRequest request = await client.getUrl(Uri.parse(url));  
 
       //TODO implementare pesca del login dal DB
-      String basicAuth ='Basic ' + base64Encode(utf8.encode('admin:admin'));
+      String basicAuth ='Basic ' + base64Encode(utf8.encode('${username}:${password}'));
 
       request.headers.set('content-type', 'application/json',);
       request.headers.set('Authorization', basicAuth);
@@ -301,11 +279,12 @@ class pull_Indexes {
       return lista_dati;
     }
     catch(exception ,stacktrace){
-      log('Excpetion in server connection handled');
+      print('Excpetion in server connection handled');
       //l'errore su IP server non corretto non viene visualizzato perchè tempo di risposta troppo lungo
     }  
    
    //dovrebbe ritornare una lsita vuota e segnalarlo
+   print("errore in funzione _pullData");
    return lista_dati;
 
     

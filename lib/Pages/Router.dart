@@ -1,3 +1,4 @@
+import 'init.dart';
 import 'welcome.dart';
 
 import './myHomepage.dart';
@@ -30,7 +31,7 @@ abstract class Routerr {
  
      default:
        return MaterialPageRoute(
-         builder: (context) => welcome(),
+         builder: (context) => init(),
          settings: settings);
        break;
    }
