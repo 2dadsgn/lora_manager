@@ -238,7 +238,7 @@ class pull_Indexes {
       //URL del server con porta!
       //TODO
       //implementare pesca dalla schermata login oppure dal DB
-      String url ='https://${ip}:9200/_search?q=@timestamp:${timeRequested}&size=${num_dati_richiesti}';     
+      String url ='https://${ip}/_search?q=@timestamp:${timeRequested}&size=${num_dati_richiesti}';     
 
       print(url);
 

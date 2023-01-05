@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-
-import '../Services/serverConn.dart';
 import 'login.dart';
 
 class welcome extends StatefulWidget {
@@ -18,18 +16,7 @@ class _welcomeState extends State<welcome> {
   static String ip = '';
   static String stringaErrore='';
 
-  @override
-  void initState() {
-    super.initState();
-    //TODO : implementare il check nel database per verificare presenza dati di login e ip server
-    if(false){
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (Route<dynamic> route) => false);
-    }
-    else{
-
-    }
-  }
-
+ 
 
 
   void printMesage(String input){
@@ -61,14 +48,14 @@ class _welcomeState extends State<welcome> {
                             Container(
                               margin: EdgeInsets.only(bottom: 80),
                               child: Text(
-                                'Inserire l\'indirizzo del nodo master di OpenSearch ',
+                                'Inserire l\'indirizzo del nodo master di OpenSearch',
                                 style: TextStyle(fontSize: 28,height: 1.5),
                               ),
                             ),
                             TextFormField(
                               textAlign: TextAlign.center,
                               decoration: InputDecoration(
-                                labelText: 'indirizzo Ip',
+                                labelText: 'indirizzo:porta',
                               ),
                               onSaved: (value) => ip = value!,
                               validator: (value) {
@@ -103,7 +90,7 @@ class _welcomeState extends State<welcome> {
 
                           //richiama servizio di check server passando dati inseriti nel form                        
                         setState(() {
-                          //serverConn(ip).connect().then((value) =>  value==true ?
+                          
                             Navigator.push(
           context,
           MaterialPageRoute(
