@@ -17,10 +17,6 @@ class checkLogin {
   String password;
   String ip;
 
-  //recupero del ip server dal DB
-  //String ip='192.168.1.86:9200';
-  //________________HARDCODED_________________
-
   checkLogin(this.ip,this.username,this.password);
 
   Future<int> login() async {
@@ -33,7 +29,7 @@ class checkLogin {
     client.badCertificateCallback = ((X509Certificate cert, String host, int port) => true);
 
     //URL del server
-    String url ='https://'+ip+':9200/';
+    String url ='https://$ip';
     //ip ottenuto dalla schermata precedente con input al costruttore
 
     try{

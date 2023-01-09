@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:newapp/Pages/loading.dart';
+import 'package:newapp/Services/Stasher.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:syncfusion_flutter_gauges/gauges.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +13,8 @@ import '../Models/utente.dart';
 
 import 'package:newapp/Services/DataPull.dart';
 import 'package:newapp/Screens/tabBuilder.dart';
+
+import '../Services/Database.dart';
 
 
 
@@ -41,10 +48,23 @@ class _MyHomePageState extends State<MyHomePage> {
   //lista dei widget per la tab dashboard
   List<Widget> grafici = [];
 
-  
+  late String username;
+  late String password;
+  late String ip;
+
+  bool stato = false;
 
 
+  void _getUtente()async{
+    String stringaUtente =await Stasher().readStash();
+    print(stringaUtente);
+    username = jsonDecode(stringaUtente)['username'];
+    password = jsonDecode(stringaUtente)['password'];
+    ip = jsonDecode(stringaUtente)['ip'];
 
+    print('ip:$ip username:$username password $password');
+
+  }
 
   @override
   void initState() {
@@ -59,8 +79,22 @@ class _MyHomePageState extends State<MyHomePage> {
     final DateFormat formatter = DateFormat('yyyy-MM-dd');  
 
     print(formatter.format(data));  
+
+    //TODO: pesca dal DB
+
+    WidgetsBinding.instance.addPostFrameCallback((_){
+      _getUtente();
+    });    
     
-    refreshDati(formatter.format(data));
+
+    //il timer serve a non fare partire immediatamente la richiesta di refresh dati
+    Timer(Duration(seconds: 1), () {
+       //It will redirect  after 3 seconds
+       refreshDati(formatter.format(data));
+       //TODO schermata di attesa dei dati pronti
+    }); 
+    
+    
   }
 
 
@@ -76,7 +110,7 @@ class _MyHomePageState extends State<MyHomePage> {
         now.year, now.month, now.day, now.hour, now.minute, now.second);
 
     //ottiene la lista dei dati da mosstra nei graifici
-    _lista = pull_Indexes(time,10).getData();
+    _lista = pull_Indexes(time,100,username,password,ip).getData();
 
     if (_lista != null) {
       _stato_OSS = true;
@@ -85,6 +119,7 @@ class _MyHomePageState extends State<MyHomePage> {
     setState(() {
       today=time;
       buildDashboard();
+      stato=true;
     });
 
     print("chiamata refresh dati ");
@@ -117,27 +152,23 @@ class _MyHomePageState extends State<MyHomePage> {
     List<bool> isTruelist = [false,false,false];
 
     _lista.then((value) {
-      isTruelist = payload.getBools();
+      
+      isTruelist = [value[0].getBool(),value[1].getBool(),value[2].getBool()];
+
 
       print(isTruelist);
 
-    //refresh della lista per reinserire grafici aggiornati
-    grafici.clear();
+      //refresh della lista per reinserire grafici aggiornati
+      grafici.clear();
 
-    //se isTruelist[0] risulta vero allora sono presenti dato riguardo la temperatura
-    if (isTruelist[0] ) {
-      //agiunge il grafico per la temperatura alla lista
-     
 
-      grafici.add(Container(
+      //se isTruelist[0] risulta vero allora sono presenti dato riguardo la temperatura
+      if (isTruelist[0] ) {
+        //agiunge il grafico per la temperatura alla lista
+        grafici.add(Container(
           padding: EdgeInsets.all(padding_container),
-          child: 
-            FutureBuilder<List<payload>>(
-            future: _lista,
-            builder: (context, snapshot) {
-              if (snapshot.hasData) {
-               
-                return SfCartesianChart(
+          child:               
+                SfCartesianChart(
                                     
                   title: ChartTitle(
                       text:
@@ -145,102 +176,75 @@ class _MyHomePageState extends State<MyHomePage> {
                   legend: Legend(isVisible: true),
                   tooltipBehavior: TooltipBehavior(enable: true),
                   series: <ChartSeries>[
-                    LineSeries<payload, num>(
-                        dataSource: snapshot.data,
-                        xValueMapper: (payload sales, _) => sales.time,
-                        yValueMapper: (payload sales, _) => sales.temp,
+                    LineSeries<dato, num>(
+                        dataSource: value[0].lista,
+                        xValueMapper: (dato lista, _) => lista.time,
+                        yValueMapper: (dato lista, _) => lista.val,
                         dataLabelSettings: DataLabelSettings(isVisible: false),
                         enableTooltip: true)
                   ],
                                    
-                  );               
 
-              } else if (snapshot.hasError) {
-                return Text('${snapshot.error}');
-              }
-              // By default, show a loading spinner.
-              return const CircularProgressIndicator();
-            },
+                ),
           )
-          ) );
+        );
           
-    }
-    ;
+      };
+      
 
-    if (isTruelist[1]) {
-      //agiunge il grafico per la luce alla lista
-      grafici.add(Container(
+      if (isTruelist[1]) {
+        //agiunge il grafico per la umidità alla lista
+        grafici.add(Container(
           padding: EdgeInsets.all(padding_container),
-          child: FutureBuilder<List<payload>>(
-            future: _lista,
-            builder: (context, snapshot) {
-              if (snapshot.hasData) {
-                return SfCartesianChart(
-                  title: ChartTitle(
-                      text:
-                          'Grafico Luminosità'), //TODO rendere il testo generico per vari dati
-                  legend: Legend(isVisible: true),
-                  //tooltipBehavior: _tooltipBehavior,
-                  series: <ChartSeries>[
-                    LineSeries<payload, num>(
-                        name: 'Sales',
-                        dataSource: snapshot.data,
-                        xValueMapper: (payload sales, _) => sales.time,
-                        yValueMapper: (payload sales, _) => sales.luce,
-                        dataLabelSettings: DataLabelSettings(isVisible: true),
-                        enableTooltip: true)
-                  ],
-                  primaryXAxis: NumericAxis(
-                    edgeLabelPlacement: EdgeLabelPlacement.shift,
-                  ),
-                );
-              } else if (snapshot.hasError) {
-                return Text('${snapshot.error}');
-              }
-              // By default, show a loading spinner.
-              return const CircularProgressIndicator();
-            },
-          )));
-    }
-
-
-    if (isTruelist[2]) {
-      //agiunge il grafico per la umidità alla lista
-      grafici.add(Container(
-          padding: EdgeInsets.all(padding_container),
-          child: 
-            FutureBuilder<List<payload>>(
-            future: _lista,
-            builder: (context, snapshot) {
-              if (snapshot.hasData) {
-               
-                return SfCartesianChart(
+          child:               
+                SfCartesianChart(
                                     
                   title: ChartTitle(
                       text:
-                          'Grafico Umidità'), //TODO rendere il testo generico per vari dati
+                          'Grafico Umidità'), 
                   legend: Legend(isVisible: true),
                   tooltipBehavior: TooltipBehavior(enable: true),
                   series: <ChartSeries>[
-                    LineSeries<payload, num>(
-                        dataSource: snapshot.data,
-                        xValueMapper: (payload sales, _) => sales.time,
-                        yValueMapper: (payload sales, _) => sales.hum,
+                    LineSeries<dato, num>(
+                        dataSource: value[1].lista, //sorgente
+                        xValueMapper: (dato lista, _) => lista.time,
+                        yValueMapper: (dato lista, _) => lista.val,
                         dataLabelSettings: DataLabelSettings(isVisible: false),
                         enableTooltip: true)
                   ],
-                                   
-                  );               
-
-              } else if (snapshot.hasError) {
-                return Text('${snapshot.error}');
-              }
-              // By default, show a loading spinner.
-              return const CircularProgressIndicator();
-            },
+                ),
           )
-          ) );
-    }
+        );
+      }
+
+
+     if (isTruelist[2]) {
+      //agiunge il grafico per la luminosità alla lista
+        //agiunge il grafico per la temperatura alla lista
+        grafici.add(Container(
+          padding: EdgeInsets.all(padding_container),
+          child:               
+                SfCartesianChart(
+                                    
+                  title: ChartTitle(
+                      text:
+                          'Grafico Luminsoità'), 
+                  legend: Legend(isVisible: true),
+                  tooltipBehavior: TooltipBehavior(enable: true),
+                  series: <ChartSeries>[
+                    LineSeries<dato, num>(
+                        dataSource: value[2].lista, //sorgente
+                        xValueMapper: (dato lista, _) => lista.time,
+                        yValueMapper: (dato lista, _) => lista.val,
+                        dataLabelSettings: DataLabelSettings(isVisible: true),
+                        enableTooltip: true)
+                  ],                                  
+
+                ),
+          )
+        );
+      }
+      
       
     });
 
@@ -255,7 +259,25 @@ class _MyHomePageState extends State<MyHomePage> {
       appBar: AppBar(
         title: Text('Home'),
       ),
-      body:  buildTab(_selectedIndex,refreshDati,getLastPull,_stato_OSS,_last_pull,grafici,context),
+      body: stato ?  buildTab(_selectedIndex,refreshDati,getLastPull,_stato_OSS,_last_pull,grafici,context,username) : Scaffold(
+        body:Padding(padding:EdgeInsets.only(left:60,right: 60),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+        children:  [
+          Row(     
+            mainAxisAlignment: MainAxisAlignment.start,      
+            crossAxisAlignment: CrossAxisAlignment.center,    
+                children: [
+                  Padding(padding: EdgeInsets.only(left: 125),
+                  child: CircularProgressIndicator(),),
+                  
+      
+                ],
+              ),
+      ],),
+        
+
+      )),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.shifting,
         selectedItemColor: Colors.amber[800],

@@ -1,9 +1,13 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
+import 'package:newapp/Services/Stasher.dart';
 
 import '../Models/utente.dart';
 
+import '../Services/Database.dart';
 import '../Services/checklogin.dart';
-import '../Services/serverConn.dart';
+
 
 class login extends StatefulWidget {
   static String routeName = '/login';
@@ -16,13 +20,14 @@ class login extends StatefulWidget {
 
 class _loginState extends State<login> {
   final _formKey = GlobalKey<FormState>();
-  final _pswKey = GlobalKey<FormFieldState>();
+  final _pswKey = GlobalKey<FormFieldState>();  
 
-  
+  late String username;
+  late String pass;
+
+  late final db;
 
   String stringaErrore = '';
-
-  static Utente utente = Utente();
 
   void printMesage(String input) {
     setState(() {
@@ -31,10 +36,19 @@ class _loginState extends State<login> {
   }
 
   @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();    
+    //crea e inizializza il database
+    db = DB();
+  }
+  
+  @override
   Widget build(BuildContext context) {
 
     //ottiene l'ip dalla schermata precedente
     String ip = ModalRoute.of(context)!.settings.arguments as String;
+    
 
     return Scaffold(
       appBar: AppBar(
@@ -63,7 +77,7 @@ class _loginState extends State<login> {
                         decoration: InputDecoration(
                           labelText: 'Username',
                         ),
-                        onSaved: (value) => utente.username = value!,
+                        onSaved: (value) => username = value!,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return "Campo obligatorio";
@@ -80,7 +94,7 @@ class _loginState extends State<login> {
                   decoration: InputDecoration(labelText: 'Password'),
                   obscureText: true,
                   onSaved: (value) =>
-                      utente.password = value!, //TODO implementare criptazione
+                      pass = value!, //TODO implementare criptazione
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return "Campo obligatorio";
@@ -101,16 +115,27 @@ class _loginState extends State<login> {
                       padding: EdgeInsets.all(20),
                       child: ElevatedButton(
                         child: Text('Login'),
-                        onPressed: () async {
-                          //il problema con la non conparsa della stringa errore è la presenza di async
+                        onPressed: () async {                          
                           if (_formKey.currentState!.validate()) {
 
                             _formKey.currentState!.save();
-                          };                         
+                          };            
+
+                          //TODO: inserimento in DB
+                          var user1 =  Utente(username: username, password: pass,ip: ip, admin: true);
+                          print('in login preso ip $ip');
+                          
+                          Stasher().stashIt(user1.toString()).then((value) => {
+                            if(value){
+                              print('Creato stash con successo')
+                            }
+                            else print('Stash non creato')
+                          });     
+
                           //funzione di login, se errore imposta, messaggio tramite funzione sopra definita 
                           //l'errore su IP server non corretto non viene visualizzato perchè tempo di risposta troppo lungo
-                          checkLogin(ip,utente.username,utente.password).login().then((value) =>  value==200 ? Navigator.of(context).pushNamedAndRemoveUntil('/home', (Route<dynamic> route) => false) : printMesage('Errore $value Credenziali o ip errati') );  
-                       }, //TODO login a OSS, on success imposta isLoggedIn = true
+                          checkLogin(ip,username,pass).login().then((value) =>  value==200 ? Navigator.of(context).pushNamedAndRemoveUntil('/home', (Route<dynamic> route) => false) : printMesage('Errore $value Credenziali o ip errati') );  
+                       }, 
                       ),
                     )
                   ],
