@@ -44,6 +44,7 @@ dependencies:
   shared_preferences: ^2.0.15
   http: ^0.13.5
   syncfusion_flutter_gauges: ^18.4.49
+  encrypt: ^5.0.1
 
 dev_dependencies:
   flutter_test:

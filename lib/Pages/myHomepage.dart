@@ -39,6 +39,9 @@ class _MyHomePageState extends State<MyHomePage> {
 
   String today='';
 
+  late DateTime graph_Date; //data dei grafici visualizzati
+  late String graph_Date_string; 
+
   late Future<List<payload>> _lista;
   String _last_pull = '0';
   late DateTime _last_date; //viene inizializzato al build della home con inistate
@@ -73,10 +76,13 @@ class _MyHomePageState extends State<MyHomePage> {
     DateTime now = new DateTime.now();
     DateTime data = new DateTime(now.year, now.month, now.day);
 
+    graph_Date = new DateTime.now();
+
     //variabile per conservare il primo pull effettuato al login con inistate
     _last_date = new DateTime(now.year, now.month, now.day, now.hour, now.minute, now.second);
 
-    final DateFormat formatter = DateFormat('yyyy-MM-dd');  
+    final DateFormat formatter = DateFormat('yyyy-MM-dd'); 
+   
 
     print(formatter.format(data));  
 
@@ -89,17 +95,51 @@ class _MyHomePageState extends State<MyHomePage> {
 
     //il timer serve a non fare partire immediatamente la richiesta di refresh dati
     Timer(Duration(seconds: 1), () {
-       //It will redirect  after 3 seconds
-       refreshDati(formatter.format(data));
-       //TODO schermata di attesa dei dati pronti
+       //It will redirect  after 1 seconds
+       refreshDati(0);
+       
     }); 
+    
+    //assegna la data alla variabile data dei grafici
+    final DateFormat formatter1 = DateFormat('dd-MM-yyyy'); 
+    graph_Date_string = formatter1.format(graph_Date);
+
+    const oneSec = Duration(seconds:5);
+    Timer.periodic(oneSec, (Timer t) => getLastPull());
     
     
   }
 
+  Future refresh() async{
+    DateTime now = new DateTime.now();
+    
+    final DateFormat formatter = DateFormat('yyyy-MM-dd');
+    String formatted = formatter.format(graph_Date); 
+    //ottiene la lista dei dati da mosstra nei graifici
+    _lista = pull_Indexes(formatted,100,username,password,ip).getData(0);
+
+    //calcola quanti secondi sono passati dall'ultimo pull
+    _last_pull = '0';
+    _last_date = new DateTime(
+        now.year, now.month, now.day, now.hour, now.minute, now.second);
+
+     setState(() {
+      final DateFormat formatter = DateFormat('dd-MM-yyyy');
+      graph_Date_string= formatter.format(graph_Date); 
+      buildDashboard();
+      stato=true;
+    });
+
+
+  }
+
+  void cambiaData(int step){
+    refreshDati(step);
+  }
+
 
   //funzione richiamata in initState per inizializzare i widget di dati
-  Future<void> refreshDati(String time) async{
+  Future<void> refreshDati(int step) async{
     DateTime now = new DateTime.now();
     DateTime date = new DateTime(
         now.year, now.month, now.day, now.hour, now.minute, now.second);
@@ -109,15 +149,39 @@ class _MyHomePageState extends State<MyHomePage> {
     _last_date = new DateTime(
         now.year, now.month, now.day, now.hour, now.minute, now.second);
 
-    //ottiene la lista dei dati da mosstra nei graifici
-    _lista = pull_Indexes(time,100,username,password,ip).getData();
+    
+    if(step==0){
+      //data attuale
+      graph_Date = DateTime.now();
+    }
+    else if(step < 0){
+      //si vuole tornare al giorno precedente
+      graph_Date = graph_Date.subtract(Duration(days:1));
 
+    }
+    else{
+      //si vuole tornare al giorno successivo
+      graph_Date = graph_Date.add(Duration(days:1));
+    }
+    
+
+    //formattazione per il passaggio in orario yyy-mm-dd
+    final DateFormat formatter = DateFormat('yyyy-MM-dd');
+    String formatted = formatter.format(graph_Date); 
+
+    //ottiene la lista dei dati da mosstra nei graifici
+    _lista = pull_Indexes(formatted,100,username,password,ip).getData(0);
+
+    //check sul contenuto della lista se  è nullo allora lo stato del server è offline
     if (_lista != null) {
       _stato_OSS = true;
     }
 
     setState(() {
-      today=time;
+      final DateFormat formatter = DateFormat('dd-MM-yyyy');
+      graph_Date_string= formatter.format(graph_Date); 
+      print(graph_Date_string);
+      
       buildDashboard();
       stato=true;
     });
@@ -161,6 +225,32 @@ class _MyHomePageState extends State<MyHomePage> {
       //refresh della lista per reinserire grafici aggiornati
       grafici.clear();
 
+      //struttura per la tab in alto della scelta data
+     /* grafici.add(Row(     
+            mainAxisAlignment: MainAxisAlignment.start,      
+            crossAxisAlignment: CrossAxisAlignment.center,    
+                children: [                 
+                  
+                  Padding(padding: EdgeInsets.only(right: 0,left: 70,bottom: 20,top: 50),
+                  child: Row(
+                    children: [
+
+                      Padding(padding: EdgeInsets.only(right: 10),
+                      child:ElevatedButton(onPressed: (){refreshDati(-1);}, child: Text('<')),),
+                      
+                      Text(
+                    graph_Date_string,
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+                  ),
+                  Padding(padding: EdgeInsets.only(left: 10),
+                      child:ElevatedButton(onPressed: (){refreshDati(1);}, child: Text('>')),),
+                    ],
+                  )
+                  ),
+                  
+                ],
+              ),);
+*/
 
       //se isTruelist[0] risulta vero allora sono presenti dato riguardo la temperatura
       if (isTruelist[0] ) {
@@ -259,7 +349,7 @@ class _MyHomePageState extends State<MyHomePage> {
       appBar: AppBar(
         title: Text('Home'),
       ),
-      body: stato ?  buildTab(_selectedIndex,refreshDati,getLastPull,_stato_OSS,_last_pull,grafici,context,username) : Scaffold(
+      body: stato ?  buildTab(_selectedIndex,refresh,getLastPull,_stato_OSS,_last_pull,grafici,context,username) : Scaffold(
         body:Padding(padding:EdgeInsets.only(left:60,right: 60),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

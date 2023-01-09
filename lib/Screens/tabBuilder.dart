@@ -7,26 +7,26 @@ import '../Services/Stasher.dart';
 
 
 
+
+
+
 //funzione per la costruzione delle TAB
-  Widget buildTab(int selectedIndex, refreshDati, getLastPull, stato_OSS, last_pull,List<Widget> grafici, context,String username) {
+  Widget buildTab(int selectedIndex, refresh, getLastPull, stato_OSS, last_pull,List<Widget> grafici, context,String username) {
     if (selectedIndex == 1) {
       //COSTRUISCE LA DASHBOARD
       //richiama la funzione getData con la data corrente per refreshare i contenuti
       DateTime now = new DateTime.now();
       DateTime data = new DateTime(now.year, now.month, now.day);
       final DateFormat formatter = DateFormat('yyyy-MM-dd');
-      String formatted = formatter.format(data);
-
-       
-
-      //richiama i dati
-      refreshDati(formatted);      
+      String formatted = formatter.format(data);     
 
       //costruisce container dashboard
-      return ListView(
+      return RefreshIndicator(child: ListView(
         children: grafici,
-      );
-    } else if (selectedIndex == 0) {
+      ), onRefresh: refresh) ;
+    }
+    
+    else if (selectedIndex == 0) {
 
       //COSTRUISCE LA TAB HOMEPAGE
 
@@ -95,8 +95,8 @@ import '../Services/Stasher.dart';
       
       //COSTRUISCE LA TAB UTENTE
 
-      return Scaffold(
-        body:Padding(padding:EdgeInsets.only(left:60,right: 60),
+      return Container(
+        child:Padding(padding:EdgeInsets.only(left:60,right: 60),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
         children:  [

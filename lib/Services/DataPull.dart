@@ -9,7 +9,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 
-bool DEBUG =false;
+bool DEBUG =true;
 bool DEBUG_pull =true;
 
 
@@ -88,9 +88,11 @@ class pull_Indexes {
 
 
   //funzione per richiamare i dati e convertirli in lsita
-  Future<List<payload>> getData() async {
+  Future<List<payload>> getData(num media_ore) async {
 
-    List<payload> Mappa=[];    
+    List<payload> Mappa=[]; 
+
+    List<payload> MappaMedia=[];    
 
     DateTime now = new DateTime.now(); 
     String formattedDate = DateFormat.H().format(now);
@@ -99,6 +101,7 @@ class pull_Indexes {
     Mappa.clear();
 
     Mappa = [payload('temperatura'),payload('umidità'),payload('luminosità')];
+    MappaMedia = [payload('temperatura'),payload('umidità'),payload('luminosità')];
 
     print('Algoritmo di retrieve DATA');
 
@@ -203,8 +206,65 @@ class pull_Indexes {
     }
     if(DEBUG) print("funzione getDati di DAtaPull finita");
 
+    //funzione per la media tra X ORE su 24h
+    if(media_ore > 2 ){
+
+      if(Mappa[0].getBool() ){
+
+        for(int i=0; i<25/media_ore; i++){
+
+          MappaMedia[0].lista.add(dato());  
+          for(int j=i; j < i+media_ore; j++){                                        
+              MappaMedia[0].lista[i].val += Mappa[0].lista[j].val;
+          }   
+          MappaMedia[0].lista[i].val /= media_ore;
+          MappaMedia[0].setBool(true);     
+          MappaMedia[0].lista[i].time=i*media_ore.toInt();  
+        }
+
+      }   
+
+      //se sono presenti dati riguardo l'umidità
+      if(Mappa[1].getBool() ){
+
+        for(int i=0; i<25/media_ore; i++){
+
+          MappaMedia[1].lista.add(dato());  
+          for(int j=i; j < i+media_ore; j++){                                        
+              MappaMedia[1].lista[i].val += Mappa[1].lista[j].val;
+          } 
+          MappaMedia[1].lista[i].val /= media_ore;  
+          MappaMedia[1].setBool(true);     
+          MappaMedia[1].lista[i].time=i*media_ore.toInt();  
+        }
+
+      }   
+
+      //se sono presenti dati riguardo l'umidità
+      if(Mappa[2].getBool() ){
+
+        for(int i=0; i<25/media_ore; i++){
+
+          MappaMedia[2].lista.add(dato());  
+          for(int j=i; j< i+media_ore; j++){                                        
+              MappaMedia[2].lista[i].val += Mappa[2].lista[j].val;
+          }    
+          MappaMedia[2].lista[i].val /= media_ore;
+          MappaMedia[2].setBool(true);  
+          MappaMedia[2].lista[i].time=i*media_ore.toInt();  
+        }
+
+      }   
+      return Future.value(MappaMedia); //ritorna la mappa con le medie
+    }
+    
+
     return Future.value(Mappa);
   }
+
+
+
+
 
   ///______________________________________________________________________________________________________________________________
   //funzione per il pulling dei dati richiesti
