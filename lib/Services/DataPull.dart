@@ -111,10 +111,19 @@ class pull_Indexes {
       //inizializza variabili di appoggio per media dati
       num temp_T=0;
       num temp_L=0;
-      num temp_H=0;      
+      num temp_H=0;    
+      var rawData;  
 
-      //Ricorda data è la data passata dalla homepage
-      var rawData = await _pullData(data+'T'+i.toString());
+      if(i<10){
+        //Ricorda data è la data passata dalla homepage
+        rawData = await _pullData(data+'T0'+i.toString());
+
+      }
+      else{
+        //Ricorda data è la data passata dalla homepage
+        rawData = await _pullData(data+'T'+i.toString());
+      }
+     
       
       //rawData[i]['_source']['temperatura'];  
 
@@ -304,7 +313,6 @@ class pull_Indexes {
 
       HttpClientRequest request = await client.getUrl(Uri.parse(url));  
 
-      //TODO implementare pesca del login dal DB
       String basicAuth ='Basic ' + base64Encode(utf8.encode('${username}:${password}'));
 
       request.headers.set('content-type', 'application/json',);
